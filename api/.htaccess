@@ -1,0 +1,16 @@
+Options -Indexes
+
+# Proteger config.php de acceso directo desde el navegador
+<Files "config.php">
+    Order Allow,Deny
+    Deny from all
+</Files>
+
+# CORS para la API
+Header always set Access-Control-Allow-Origin "*"
+Header always set Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS"
+Header always set Access-Control-Allow-Headers "Content-Type"
+
+# Sin caché en la API
+Header always set Cache-Control "no-store, no-cache, must-revalidate"
+Header always set Pragma "no-cache"

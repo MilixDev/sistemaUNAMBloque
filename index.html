@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Sistema de control de acceso para cursos UNAM." />
+  <title>Sistema de Control de Acceso · UNAM</title>
+  <link rel="icon"             type="image/png" href="logo.png" />
+  <link rel="apple-touch-icon"                  href="logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <!-- QR Code — SVG puro, sin Canvas API -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+  <!-- PDF Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.6.0/jspdf.plugin.autotable.min.js"></script>
+  <!-- Charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- QR Scanner -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <!-- Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <div class="bg-logo" aria-hidden="true"></div>
+
+  <!-- ── HEADER ── -->
+  <header class="app-header" role="banner">
+    <div class="header-left">
+      <button class="menu-toggle" id="menuToggle" aria-label="Abrir menú">
+        <i data-lucide="menu"></i>
+      </button>
+      <img src="logo.png" alt="Logo UNAM" class="header-logo-mobile"
+        onerror="this.style.display='none'" />
+      <span class="header-brand-mobile">Control de Acceso · UNAM</span>
+    </div>
+    <span id="currentDate" class="header-date"></span>
+  </header>
+
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar" id="sidebar">
+
+    <!-- Brand UNAM -->
+    <div class="sidebar-brand">
+      <div class="sb-logo-wrap">
+        <img src="logo.png" alt="Escudo UNAM" class="sidebar-logo"
+          onerror="this.style.display='none'; document.getElementById('sbFallback').style.display='flex';" />
+        <div class="sidebar-logo-fallback" id="sbFallback" style="display:none;">U</div>
+      </div>
+      <div class="sb-texts">
+        <span class="sb-unam">U · N · A · M</span>
+        <span class="sb-name">Sistema de Control</span>
+        <span class="sb-name">de Acceso</span>
+      </div>
+      <div class="unam-band">
+        <div class="uband-blue"></div>
+        <div class="uband-gold"></div>
+        <div class="uband-blue"></div>
+      </div>
+    </div>
+
+    <div class="sidebar-section-label">Menú</div>
+
+    <nav class="sidebar-nav">
+      <button class="sidebar-item active" data-tab="registro" id="tab-btn-registro">
+        <i data-lucide="clipboard-plus" class="nav-icon"></i>
+        <span>Nuevo Registro</span>
+      </button>
+      <button class="sidebar-item" data-tab="ninos" id="tab-btn-ninos">
+        <i data-lucide="users" class="nav-icon"></i>
+        <span>Niños</span>
+      </button>
+      <button class="sidebar-item" data-tab="scanner" id="tab-btn-scanner">
+        <i data-lucide="scan" class="nav-icon"></i>
+        <span>Escanear QR</span>
+      </button>
+      <button class="sidebar-item" data-tab="graficas" id="tab-btn-graficas">
+        <i data-lucide="bar-chart-2" class="nav-icon"></i>
+        <span>Estadísticas</span>
+      </button>
+      <button class="sidebar-item" data-tab="config" id="tab-btn-config">
+        <i data-lucide="settings" class="nav-icon"></i>
+        <span>Gestión de Cursos</span>
+      </button>
+      <button class="sidebar-item" data-tab="asistencia" id="tab-btn-asistencia">
+        <i data-lucide="radio" class="nav-icon"></i>
+        <span>Asistencia Dinámica</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <span class="sb-footer-copy">&copy; UNAM <span id="sbYear"></span></span>
+    </div>
+
+  </aside>
+
+  <!-- ── MAIN ── -->
+  <main class="app-main" id="mainContent">
+
+    <!-- ══ REGISTRO ══ -->
+    <section id="tab-registro" class="tab-content active" role="tabpanel">
+      <div class="page-header">
+        <h2 class="page-title">Nuevo Registro</h2>
+        <p class="page-desc">Completa el formulario para registrar a un niño en un curso.</p>
+      </div>
+
+      <div class="form-shell">
+        <form id="formRegistro" class="reg-form" novalidate>
+
+          <!-- Curso -->
+          <div class="form-section">
+            <div class="form-section-title">Información del Curso</div>
+            <div class="form-group">
+              <label class="form-label" for="reg-curso">Curso</label>
+              <div class="input-row">
+                <select class="form-input" id="reg-curso" required>
+                  <option value="">Selecciona un curso</option>
+                </select>
+                <button type="button" class="icon-btn" id="cursoLockBtn"
+                  title="Fijar curso para registros múltiples">
+                  <i data-lucide="lock-open" id="lockIcon"></i>
+                </button>
+              </div>
+              <p class="field-hint" id="cursoFijoLabel" style="display:none;">
+                <i data-lucide="lock" style="width:12px;height:12px;"></i>
+                Curso fijo — haz clic en el candado para cambiar
+              </p>
+            </div>
+          </div>
+
+          <!-- Datos del niño -->
+          <div class="form-section">
+            <div class="form-section-title">Datos del Niño</div>
+            <div class="form-group">
+              <label class="form-label" for="reg-nombres">Nombres</label>
+              <div class="autocomplete-wrapper">
+                <input type="text" class="form-input" id="reg-nombres"
+                  placeholder="Nombres completos" required autocomplete="off" />
+                <div class="sugerencias-lista" id="sugerenciasNombres" role="listbox"></div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="reg-apellidos">Apellidos</label>
+              <input type="text" class="form-input" id="reg-apellidos"
+                placeholder="Apellidos completos" required />
+            </div>
+            <div class="form-cols">
+              <div class="form-group">
+                <label class="form-label" for="reg-edad">Edad</label>
+                <input type="number" class="form-input" id="reg-edad"
+                  placeholder="Años" min="3" max="18" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Sexo</label>
+                <input type="hidden" id="reg-sexo" />
+                <div class="toggle-group">
+                  <button type="button" class="toggle-option sexo-option" data-value="M">M</button>
+                  <button type="button" class="toggle-option sexo-option" data-value="F">F</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Datos del tutor -->
+          <div class="form-section">
+            <div class="form-section-title">Datos del Tutor</div>
+            <div class="form-group">
+              <label class="form-label" for="reg-tutor">Nombre del Tutor</label>
+              <input type="text" class="form-input" id="reg-tutor"
+                placeholder="Padre, madre o tutor responsable" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="reg-emergencia">Número de Emergencia</label>
+              <input type="tel" class="form-input" id="reg-emergencia"
+                placeholder="Ej. 55 1234 5678" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Entregó Documentación</label>
+              <input type="hidden" id="reg-documentacion" />
+              <div class="toggle-group">
+                <button type="button" class="toggle-option doc-option" data-value="si">Sí</button>
+                <button type="button" class="toggle-option doc-option" data-value="no">No</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Foto (opcional) -->
+          <div class="form-section">
+            <div class="form-section-title">
+              Foto del Niño
+              <span class="opt-tag">Opcional</span>
+            </div>
+            <div class="photo-area">
+              <div class="photo-thumb">
+                <img src="assets/default-child.png" alt="Foto del niño"
+                  id="photoPreviewImg" style="opacity:.35;"
+                  onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ccircle cx=%2250%22 cy=%2235%22 r=%2225%22 fill=%22%23C8952C%22/%3E%3Cellipse cx=%2250%22 cy=%2280%22 rx=%2235%22 ry=%2225%22 fill=%22%23002672%22/%3E%3C/svg%3E'">
+              </div>
+              <div class="photo-ctrls">
+                <button type="button" class="btn-outline photo-label" id="btnTomarFoto"
+                  onclick="Registro.abrirCamara()">
+                  <i data-lucide="camera" class="btn-icon"></i>
+                  Tomar Foto
+                </button>
+                <!-- Fallback: si getUserMedia falla, este input abre la cámara nativa del celular -->
+                <input type="file" id="reg-foto" accept="image/*" capture="environment"
+                  style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;"
+                  aria-label="Foto del niño" />
+                <button type="button" class="btn-ghost" id="btnQuitarFoto" hidden
+                  onclick="Registro.quitarFoto()">
+                  <i data-lucide="x" class="btn-icon"></i>
+                  Quitar
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Acciones -->
+          <div class="form-actions">
+            <button type="submit" class="btn-primary" id="reg-submitBtn">
+              <i data-lucide="check" class="btn-icon"></i>
+              Registrar Niño
+            </button>
+            <button type="button" class="btn-ghost" id="btnLimpiar">Limpiar</button>
+          </div>
+
+        </form>
+      </div>
+    </section>
+
+
+    <!-- ══ NIÑOS ══ -->
+    <section id="tab-ninos" class="tab-content" role="tabpanel">
+      <div class="page-header">
+        <h2 class="page-title">Niños Registrados</h2>
+        <p class="page-desc">Consulta, edita y gestiona los registros.</p>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <div class="kpi-val" id="lista-stat-total">0</div>
+          <div class="kpi-label">Total</div>
+        </div>
+        <div class="kpi-card kpi-green">
+          <div class="kpi-val" id="lista-stat-entregados">0</div>
+          <div class="kpi-label">Entregados</div>
+        </div>
+        <div class="kpi-card kpi-amber">
+          <div class="kpi-val" id="lista-stat-pendientes">0</div>
+          <div class="kpi-label">En Curso</div>
+        </div>
+        <div class="kpi-card kpi-red">
+          <div class="kpi-val" id="lista-stat-sindoc">0</div>
+          <div class="kpi-label">Sin Doc.</div>
+        </div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="toolbar">
+        <div class="search-box">
+          <i data-lucide="search" class="search-ico"></i>
+          <input type="search" class="search-input" id="lista-busqueda"
+            placeholder="Buscar por nombre..." />
+        </div>
+        <button class="btn-outline btn-sm" id="btnExportarPDF">
+          <i data-lucide="file-down" class="btn-icon"></i>
+          Exportar PDF
+        </button>
+      </div>
+
+      <div class="chip-row" id="filtro-cursos">
+        <button class="chip active" data-filtro="todos" data-filtro-tipo="curso">Todos</button>
+      </div>
+      <div class="chip-row">
+        <button class="chip active" data-filtro="todos" data-filtro-tipo="estado">Todos los estados</button>
+        <button class="chip" data-filtro="pendiente"  data-filtro-tipo="estado">En Curso</button>
+        <button class="chip" data-filtro="entregado"  data-filtro-tipo="estado">Entregados</button>
+        <button class="chip" data-filtro="si"         data-filtro-tipo="documentacion">Con Documentación</button>
+        <button class="chip" data-filtro="no"         data-filtro-tipo="documentacion">Sin Documentación</button>
+      </div>
+
+      <div class="data-table-wrap">
+        <div id="listaNinos">
+          <div class="empty-state">
+            <i data-lucide="inbox" class="empty-ico"></i>
+            <p>No hay registros. Comienza en <strong>Nuevo Registro</strong>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ══ SCANNER ══ -->
+    <section id="tab-scanner" class="tab-content" role="tabpanel">
+      <div class="page-header">
+        <h2 class="page-title">Escanear QR</h2>
+        <p class="page-desc">Escanea el código del tutor para confirmar la entrega.</p>
+      </div>
+      <div class="scanner-layout">
+        <div class="panel">
+          <button class="btn-primary" id="btnIniciarScanner">
+            <i data-lucide="camera" class="btn-icon"></i>
+            Iniciar Escáner
+          </button>
+          <div id="scannerPlaceholder" class="scan-placeholder">
+            <i data-lucide="scan-line" class="scan-ico"></i>
+            <p>Abriendo cámara…</p>
+          </div>
+          <div id="qr-reader"></div>
+          <div id="scannerResultado"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">
+            <i data-lucide="clock" style="width:15px;height:15px;"></i>
+            Entregas de Hoy
+          </div>
+          <div id="historialEntregas">
+            <p class="empty-line">Sin entregas registradas hoy</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ══ GRÁFICAS ══ -->
+    <section id="tab-graficas" class="tab-content" role="tabpanel">
+      <div class="page-header">
+        <h2 class="page-title">Estadísticas</h2>
+        <p class="page-desc">Panorama general de todos los cursos y registros.</p>
+      </div>
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <div class="kpi-val" id="graf-total">0</div>
+          <div class="kpi-label">Total Registros</div>
+        </div>
+        <div class="kpi-card kpi-green">
+          <div class="kpi-val" id="graf-entregados">0</div>
+          <div class="kpi-label">Entregados</div>
+          <div class="kpi-pct" id="graf-pct-entregados">—</div>
+        </div>
+        <div class="kpi-card kpi-amber">
+          <div class="kpi-val" id="graf-pendientes">0</div>
+          <div class="kpi-label">En Curso</div>
+        </div>
+        <div class="kpi-card kpi-red">
+          <div class="kpi-val" id="graf-sindoc">0</div>
+          <div class="kpi-label">Sin Documentación</div>
+          <div class="kpi-pct" id="graf-pct-doc">—</div>
+        </div>
+      </div>
+      <div class="charts-grid">
+        <div class="chart-card span-full">
+          <div class="chart-title">Niños por Curso</div>
+          <canvas id="chartCursos" height="110"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Estado de Entrega</div>
+          <canvas id="chartEstado" height="220"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Distribución por Sexo</div>
+          <canvas id="chartSexo" height="220"></canvas>
+        </div>
+        <div class="chart-card span-full">
+          <div class="chart-title">Documentación por Curso</div>
+          <canvas id="chartDocumentacion" height="110"></canvas>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ══ CONFIG ══ -->
+    <section id="tab-config" class="tab-content" role="tabpanel">
+      <div class="page-header">
+        <h2 class="page-title">Gestión de Cursos</h2>
+        <p class="page-desc">Administra los cursos disponibles para el registro.</p>
+      </div>
+      <div class="config-cols">
+        <div class="panel">
+          <div class="panel-title">
+            <i data-lucide="list" style="width:15px;height:15px;"></i>
+            Cursos Registrados
+          </div>
+          <div id="listaCursos"><p class="empty-line">Cargando...</p></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">
+            <i data-lucide="plus" style="width:15px;height:15px;"></i>
+            Agregar Curso
+          </div>
+          <form id="formNuevoCurso" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="nuevoCursoNombre">Nombre del Curso</label>
+              <input type="text" class="form-input" id="nuevoCursoNombre"
+                placeholder="Ej. Robótica Avanzada" required />
+            </div>
+            <button type="submit" class="btn-primary" style="width:100%;">
+              <i data-lucide="plus" class="btn-icon"></i>
+              Agregar
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ══ ASISTENCIA DINÁMICA ══ -->
+    <section id="tab-asistencia" class="tab-content ad-section" role="tabpanel">
+      <!-- Barra superior -->
+      <div class="ad-topbar">
+        <div class="ad-topbar-left">
+          <i data-lucide="radio" style="width:18px;height:18px;color:#F5C842;"></i>
+          <span class="ad-title">Asistencia Dinámica</span>
+          <span class="ad-subtitle">Últimos recogidos en tiempo real</span>
+        </div>
+        <div class="ad-topbar-right">
+          <button class="ad-btn-fs" id="adBtnFullscreen" title="Pantalla completa">
+            <i data-lucide="maximize-2" id="adFsIcon"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Canvas de burbujas -->
+      <div class="ad-canvas-wrap" id="adCanvasWrap">
+        <canvas id="adCanvas"></canvas>
+
+        <!-- Placeholder cuando no hay nadie -->
+        <div class="ad-placeholder" id="adPlaceholder">
+          <div class="ad-placeholder-icon">
+            <i data-lucide="users-round"></i>
+          </div>
+          <p class="ad-placeholder-title">Sin registros aún</p>
+          <p class="ad-placeholder-sub">Cuando se confirme la entrega de un niño,<br>su nombre aparecerá aquí como burbuja.</p>
+        </div>
+      </div>
+    </section>
+
+
+  </main>
+
+  <!-- ── OVERLAY CÁMARA FOTO ── -->
+  <div id="camFotoOverlay"
+    style="display:none;position:fixed;inset:0;z-index:900;background:rgba(0,0,0,0.93);
+           flex-direction:column;align-items:center;justify-content:center;gap:20px;">
+    <video id="camFotoVideo" autoplay playsinline muted
+      style="max-width:min(90vw,480px);max-height:60vh;border-radius:14px;object-fit:cover;"></video>
+    <canvas id="camFotoCanvas" hidden></canvas>
+    <div style="display:flex;gap:16px;">
+      <button type="button" id="btnCerrarCamara"
+        onclick="Registro.cerrarCamara()"
+        style="padding:10px 22px;border:1px solid rgba(255,255,255,.3);border-radius:8px;
+               background:transparent;color:#fff;cursor:pointer;font-size:14px;">
+        <i data-lucide="x" class="btn-icon"></i> Cancelar
+      </button>
+      <button type="button" id="btnCapturarFoto"
+        onclick="Registro.capturarFoto()"
+        style="padding:10px 28px;background:#C8952C;border:none;border-radius:8px;
+               color:#fff;cursor:pointer;font-size:15px;font-weight:600;">
+        <i data-lucide="aperture" class="btn-icon"></i> Capturar
+      </button>
+    </div>
+  </div>
+
+  <!-- ── MODAL ── -->
+  <div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true">
+    <div class="modal-box" id="modalContent"></div>
+  </div>
+
+  <!-- ── TOASTS ── -->
+  <div id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="js/db.js?v=6"></script>
+  <script src="js/sync.js?v=6"></script>
+  <script src="js/config.js?v=6"></script>
+  <script src="js/registro.js?v=6"></script>
+  <script src="js/lista.js?v=6"></script>
+  <script src="js/scanner.js?v=6"></script>
+  <script src="js/graficas.js?v=6"></script>
+  <script src="js/exportar.js?v=6"></script>
+  <script src="js/asistencia_dinamica.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
+
+</body>
+</html>

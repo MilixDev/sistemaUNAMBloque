@@ -1,0 +1,3 @@
+# Bloquear acceso web directo al archivo .sqlite
+Order Allow,Deny
+Deny from all
